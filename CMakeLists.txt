@@ -39,3 +39,7 @@ target_link_libraries(EstimatorTest PRIVATE ControllerFixCore)
 add_executable(CalibratorReplay tests/CalibratorReplay.cpp)
 target_link_libraries(CalibratorReplay PRIVATE ControllerFixCore)
 add_subdirectory(OpenXRLayer)
+# 실제 레이어 DLL 을 가짜 런타임에 물리는 시험
+add_executable(LayerDpadTest tests/LayerDpadTest.cpp)
+target_include_directories(LayerDpadTest PRIVATE ${CMAKE_SOURCE_DIR}/third_party/openxr/include)
+target_compile_definitions(LayerDpadTest PRIVATE XR_NO_PROTOTYPES)

@@ -17,7 +17,7 @@ $FixOff = 'fix OFF'
 # Params: 값 설정 (키, 기본값, 이름, 최소, 최대)
 $GxrToggles = [ordered]@{
     '1'  = @{ Key = 'enabled';       Default = '1'; Name = '전체 보정 / all fixes' }
-    '2'  = @{ Key = 'openxrEnabled'; Default = '1'; Name = 'VDXR 게임 보정 / VDXR games' }
+    '2'  = @{ Key = 'openxrEnabled'; Default = '1'; Name = 'VDXR 게임 던지기 보정 / throw fix in VDXR games' }
     '3'  = @{ Key = 'releaseBoost';  Default = '1'; Name = '놓을 때 속도 보정 / release boost' }
     '4'  = @{ Key = 'poseLagFix';    Default = '1'; Name = '손 위치 정확도 / hand position (SteamVR)' }
     '5'  = @{ Key = 'dpadEmulation'; Default = '1'; Name = 'D-pad: 왼손을 얼굴에 대고 왼쪽 스틱 / left hand at face + left stick' }
@@ -41,6 +41,11 @@ function Get-Headset {
 }
 
 function Test-Quest { return (Get-Headset) -like '*Quest*' }
+# VDXR 게임에서 던지기 보정이 꺼져 있는지 (D-pad 는 이것과 상관없이 동작)
+function Test-VdxrThrowFixOff {
+    if ((Get-Setting 'openxrEnabled' '1') -eq '0') { return $true }
+    return (Test-Quest) -and (Get-Setting 'vdFrameFix' 'auto') -eq 'auto'
+}
 function Get-Toggles { if (Test-Quest) { return $QuestToggles } return $GxrToggles }
 
 function Show([bool]$ok, [string]$text) {
@@ -167,8 +172,12 @@ function Show-Status {
             Write-Host '  마지막 VDXR 게임 / last VDXR game:'
             Write-Host "        $($lines[$start])"
             $verdicts = LastVerdicts $lines[$start..($lines.Count - 1)]
-            $selfComputed = Show-VelocityUse $lines[$start..($lines.Count - 1)]
-            if ($verdicts) { foreach ($v in $verdicts) { Write-Host "        $v" } }
+            $throwFixOff = Test-VdxrThrowFixOff
+            $selfComputed = $false
+            if ($throwFixOff) { Write-Host '        던지기 보정: 꺼짐, 게임 원래 속도 그대로 (D-pad 는 따로 동작) / throw fix: off, D-pad still works' }
+            else { $selfComputed = Show-VelocityUse $lines[$start..($lines.Count - 1)] }
+            if ($throwFixOff) { }
+            elseif ($verdicts) { foreach ($v in $verdicts) { Write-Host "        $v" } }
             elseif (-not $selfComputed) { Write-Host '        아직 판정 전 (컨트롤러를 몇 번 휘둘러 보세요) / not decided yet' }
         }
     } else {

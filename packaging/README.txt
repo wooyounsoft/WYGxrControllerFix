@@ -1,4 +1,4 @@
-﻿WYGxrControllerFix v0.8.0 - Galaxy XR + Virtual Desktop 컨트롤러 보정
+﻿WYGxrControllerFix v0.8.1 - Galaxy XR + Virtual Desktop 컨트롤러 보정
 =====================================================================
 
 [무엇을 하나요]
@@ -48,7 +48,7 @@ Galaxy XR 컨트롤러를 Virtual Desktop(VD) 환경에 맞게 보정해서
        아래 항목을 직접 고치려면 %LOCALAPPDATA%\WYGxrControllerFix\settings.ini
 게임 실행 중에 저장하면 1초 안에 반영됩니다 (재시작 불필요).
   enabled=0/1            전체 끄기/켜기 (바로 비교해 볼 수 있음)
-  openxrEnabled=0/1      VDXR 게임 보정만 끄기/켜기
+  openxrEnabled=0/1      VDXR 게임 던지기 보정만 끄기/켜기 (D-pad 는 dpadEmulation 으로 따로)
   poseLagFix=0/1         손 위치 정확도, SteamVR 게임 (기본 켜짐)
   hapticBoost=0/1        진동 강화 (기본 꺼짐), hapticGain=1.5 세기 배율, hapticMinMs=20 최소 길이
   angleOffset=0/1        컨트롤러 각도 조정 (기본 꺼짐), angleOffsetDeg=0 (+ = 앞쪽을 위로)

@@ -45,7 +45,7 @@ Settings: `%LOCALAPPDATA%\WYGxrControllerFix\settings.ini` (applied live while a
 | `dpadEmulation` / `dpadThreshold` | `1` / `0.5` | left hand near your face + left stick = D-pad: the game's own D-pad input, or a virtual Xbox pad (ViGEmBus, included). Turns itself off in UEVR games |
 | `dpadHaptic` | `1` | short left-hand vibration when the D-pad turns on (VDXR games) |
 | `dpadTrigger` / `dpadGestureDist` | `gesture` / `0.22` | `gesture` or `stick` (hold right stick click) / hand-to-head distance in m |
-| `openxrEnabled` | `1` | VDXR games on/off |
+| `openxrEnabled` | `1` | throw fix in VDXR games on/off (the D-pad has its own switch, `dpadEmulation`) |
 | `poseLagFix` | `1` | hand position accuracy (SteamVR games) |
 | `hapticBoost` / `hapticGain` / `hapticMinMs` | `0` / `1.5` / `20` | stronger haptics |
 | `angleOffset` / `angleOffsetDeg` | `0` / `0` | controller angle (+ = tip up) |
@@ -76,7 +76,7 @@ Requires Visual Studio 2022 and CMake 3.20+.
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 build\Release\EstimatorTest.exe
-tools\package.ps1 -Version 0.8.0
+tools\package.ps1 -Version 0.8.1
 ```
 
 ## Support

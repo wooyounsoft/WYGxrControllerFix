@@ -46,7 +46,7 @@ const char* DEFAULT_INI =
     "hmdMatch=\n"
     "; 시리얼에 이 문자열이 있는 컨트롤러는 건드리지 않음 (기본: Steam Link 컨트롤러)\n"
     "ignoreSerial=VRLINK\n"
-    "; OpenXR 레이어 (VDXR 게임): 켜기/끄기, 대상 런타임 이름 포함 문자열\n"
+    "; VDXR 게임 던지기 보정: 켜기/끄기 (D-pad 는 dpadEmulation 으로 따로), 대상 런타임 이름 포함 문자열\n"
     "openxrEnabled=1\n"
     "runtimeMatch=VirtualDesktop\n"
     "; 진단: 런타임 원래 포즈/속도를 %LOCALAPPDATA%\\WYGxrControllerFix\\captures 에 CSV로 기록\n"

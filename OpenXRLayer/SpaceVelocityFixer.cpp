@@ -331,6 +331,7 @@ void SpaceVelocityFixer::pollHeadset() {
 }
 
 bool SpaceVelocityFixer::throwFixOff() const {
+    if (!m_settings.openxrEnabled) return true;
     return m_settings.vdFix.mode == controllerfix::VdFixMode::Auto && m_headset.isQuest();
 }
 
@@ -497,8 +498,9 @@ void SpaceVelocityFixer::process(InstanceDispatch& dispatch, XrSpace space, XrSp
     logStats();
     if (m_actionSpaces.count(space) == 0) return;
     if (m_settings.openxrCapture) capture(dispatch, space, baseSpace, time);
-    if (!m_settings.enabled || !m_settings.openxrEnabled) return;
+    if (!m_settings.enabled) return;
     ++m_locateCount;
+    if (velocityFlags) ++m_velocityRequestCount;
 
     auto [pairIt, inserted] = m_pairs.try_emplace({space, baseSpace});
     PairState& ps = pairIt->second;
@@ -517,6 +519,7 @@ void SpaceVelocityFixer::process(InstanceDispatch& dispatch, XrSpace space, XrSp
     }
     controllerfix::PoseSample sample;
     sample.timeSec = static_cast<double>(time) / NANOSECONDS_PER_SECOND;
+    if (throwFixOff()) ps.hasLastOutput = false;  // 실행 중에 껐으면 예전 보정 속도를 다시 내보내지 않는다
     // 추적 튐: 추정/판별/놓기 기록에 넣지 않고 마지막 보정 속도를 유지한다
     if (velocityFlags && ps.hasLastOutput) {
         double speed = std::sqrt(linear->x * linear->x + linear->y * linear->y + linear->z * linear->z);
@@ -533,14 +536,13 @@ void SpaceVelocityFixer::process(InstanceDispatch& dispatch, XrSpace space, XrSp
     ps.lastSampleSec = std::max(ps.lastSampleSec, sample.timeSec);
     updateDpadGesture(dispatch, space, baseSpace, time, sample.position);
     pulseDpadHaptic(dispatch, space);
-    if (throwFixOff()) return;  // Quest: D-pad 만 동작, 속도는 그대로
+    if (throwFixOff()) return;  // Quest 또는 openxrEnabled=0: D-pad 만 동작, 속도는 그대로
 
     // 1. 속도 보정
     controllerfix::VelocityEstimate out;
     bool velocityChanged = false;
     bool fixActive = false;
     if (velocityFlags) {
-        ++m_velocityRequestCount;
         out = {toVec3(*linear), toVec3(*angular)};
         velocityChanged = fixVelocities(ps, space, sample, *velocityFlags, out, fixActive);
     }
