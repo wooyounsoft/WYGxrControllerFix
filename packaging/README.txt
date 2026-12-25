@@ -1,4 +1,4 @@
-﻿WYGxrControllerFix v0.8.2 - Galaxy XR + Virtual Desktop 컨트롤러 도구
+﻿WYGxrControllerFix v0.9.0 - Galaxy XR + Virtual Desktop 컨트롤러 도구
 =====================================================================
 
 [무엇을 하나요]
@@ -13,7 +13,11 @@ D-pad 제스처와 조작 조정 기능을 더합니다.
   - 적용: SteamVR 게임 (예: Half-Life: Alyx)
           VDXR(OpenXR)로 실행되는 게임
   - D-pad 제스처: 왼손을 얼굴 가까이 댄 채 왼쪽 스틱을 밀면 D-pad 로 동작합니다 (기본 켜짐).
-  - Steam Link 는 건드리지 않습니다.
+    SteamVR 게임에서는 가상 Xbox 패드로 보내므로 게임패드 입력을 받는 게임에서 동작합니다.
+    게임패드 입력을 직접 대신하는 VR 모드에서는 동작하지 않습니다.
+    예: SteamVR 이나 Steam Link 로 실행한 바이오하자드 RE:4 (RE4VR).
+        이때는 모드에 있는 D-pad(왼쪽 트리거를 누른 채 오른쪽 스틱)를 쓰세요. VDXR 로 실행하면 제스처가 동작합니다.
+  - Steam Link: D-pad 제스처만 동작합니다. 손 위치, 던지기, 진동, 스틱 감도는 원래 그대로 둡니다.
   - Quest 3: VD에서 Galaxy XR은 내부적으로 Quest 3처럼 동작하므로 같은 설치로 Quest 3에서도
     D-pad 제스처를 쓸 수 있습니다.
     헤드셋은 자동으로 구분하고, manager.bat 도 연결한 헤드셋에 맞는 항목만 보여 줍니다.
@@ -110,6 +114,7 @@ D-pad 제스처와 조작 조정 기능을 더합니다.
   손 움직임으로 직접 계산(원래도 잘 되는 게임, 보정 영향 없음).
 - 동작 확인 (SteamVR): C:\Program Files (x86)\Steam\logs\vrserver.txt 에서 "WYGxrControllerFix" 검색
     "TARGET"                       컨트롤러에 적용 중
+    "D-pad only (Steam Link)"      Steam Link 컨트롤러, D-pad 제스처만 적용 중
     아래 두 줄은 던지기 보정을 켰을 때만 나옵니다
     "GXR detected -> fix ON"       Galaxy XR 감지, 보정 사용
     "not needed -> fix OFF"        보정이 필요 없는 기기, 보정 안 함
@@ -132,7 +137,11 @@ Update Virtual Desktop first; turn the throw fix on (manager.bat, item 2) only i
 an older version.
 Optional tuning (off by default): stronger haptics, controller angle,
 thumbstick deadzone/curve (settings.ini; stick tuning also in manager.bat).
-Steam Link and lighthouse controllers are not touched.
+Steam Link: only the D-pad gesture works; hand position, throws, haptics and sticks are not changed.
+In SteamVR games the D-pad is sent as a virtual Xbox pad, so the game has to accept a gamepad.
+VR mods that replace the gamepad input do not see it, e.g. Resident Evil 4 (RE4VR) through SteamVR or
+Steam Link: use the mod's own D-pad there (hold left trigger + right stick). Through VDXR it works.
+Lighthouse controllers are not touched.
 Quest 3: through VD, Galaxy XR works internally as a Quest 3, so the same install also gives
 you the D-pad gesture on a Quest 3. The headset is
 detected automatically. When switching headsets, restart the VD Streamer first.

@@ -38,7 +38,12 @@ private:
     static constexpr auto STATS_LOG_INTERVAL = std::chrono::seconds(30);
     static constexpr int STICK_AXIS_COUNT = 2;
 
-    enum class DeviceKind { Unknown, Target, Ignored };
+    enum class DeviceKind {
+        Unknown,
+        Target,
+        DpadOnly,  // Steam Link 컨트롤러: 포즈, 진동, 스틱 조정은 그대로 두고 D-pad 만 동작
+        Ignored
+    };
 
     struct DeviceState {
         DeviceKind kind = DeviceKind::Unknown;

@@ -10,6 +10,9 @@
 
 namespace controllerfix {
 
+// Steam Link 은 Quest 컨트롤러로 보고하지만 시리얼이 "VRLINK..." 로 시작한다
+inline constexpr const char* STEAM_LINK_SERIAL = "VRLINK";
+
 // settings.ini (key=value) — 실행 중 파일이 바뀌면 다시 읽는다.
 struct Settings {
     bool enabled = true;
@@ -19,8 +22,8 @@ struct Settings {
     // 헤드셋 모델명에 포함돼야 동작 (빈 값 = 모든 헤드셋).
     // VD는 Galaxy XR도 "Meta Quest 3"로 보고하므로 기본값은 비워 둔다 (GalaxyXRNative 드라이버가 있을 때만 "Galaxy XR"로 보임).
     std::string hmdMatch;
-    // 시리얼에 포함되면 대상에서 제외 (빈 값 = 제외 없음). Steam Link 은 Quest 컨트롤러로 보고하지만 시리얼이 "VRLINK..."
-    std::string ignoreSerial = "VRLINK";
+    // 시리얼에 포함되면 대상에서 제외 (빈 값 = 제외 없음). Steam Link 컨트롤러는 제외돼도 D-pad 는 동작한다
+    std::string ignoreSerial = STEAM_LINK_SERIAL;
     std::string runtimeMatch = "VirtualDesktop";  // OpenXR 레이어: 런타임 이름에 포함돼야 동작 (빈 값 = 모든 런타임)
     // 던지기 보정 (SteamVR, VDXR 공통). 최신 Virtual Desktop 에서는 필요 없어 기본 꺼짐.
     // 끄면 위치와 속도를 건드리지 않는다. D-pad, 각도 조정, 진동, 스틱은 각자 설정만 따른다.

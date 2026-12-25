@@ -6,6 +6,15 @@
 
 #include <ViGEm/Client.h>
 
+#include <chrono>
+
+namespace {
+
+// 연결 직후 보낸 입력은 사라진다. 40 ms 뒤부터 들어가는 것을 확인했고 여유를 둔 값
+constexpr std::chrono::milliseconds PAD_SETTLE_TIME{300};
+
+}  // namespace
+
 VirtualPad& VirtualPad::I() {
     // 모듈 언로드 시 소멸자가 스레드를 건드리지 않도록 해제하지 않는다 (정리는 shutdown)
     static VirtualPad* instance = new VirtualPad();
@@ -56,6 +65,7 @@ void VirtualPad::run() {
     uint16_t sent = 0;
     bool first = true;
     std::unique_lock lock(m_mutex);
+    if (added) m_changed.wait_for(lock, PAD_SETTLE_TIME, [&] { return m_stop; });
     while (added) {
         m_changed.wait(lock, [&] { return m_stop || first || m_buttons != sent; });
         if (m_stop) break;

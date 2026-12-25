@@ -1,5 +1,6 @@
 // SteamVR 드라이버의 PoseFixer 를 가짜 SteamVR 속성으로 돌려, 던지기 보정이 꺼져 있을 때
 // 위치와 속도가 원래 값 그대로인지, D-pad 와 각도 조정은 계속 동작하는지 확인한다.
+// Steam Link 컨트롤러는 D-pad 만 동작하고 포즈, 스틱, 진동은 어떤 설정에서도 그대로인지 확인한다.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -24,8 +25,13 @@ constexpr const char* CONTROLLER_MODEL = "Meta Quest 3 (Left Controller)";
 constexpr const char* CONTROLLER_SERIAL = "TEST_LEFT";
 constexpr uint32_t HEAD = 0;
 constexpr uint32_t LEFT_HAND = 1;
+constexpr uint32_t STEAM_LINK_HAND = 2;
+// 실제 Steam Link 접속 로그(driver_vrlink.txt)에 나온 값
+constexpr const char* STEAM_LINK_MODEL = "Oculus Quest2 (Left Controller)";
+constexpr const char* STEAM_LINK_CONTROLLER_SERIAL = "VRLINKQ2_Controller_Left";
 constexpr vr::VRInputComponentHandle_t STICK_Y = 1;
 constexpr vr::VRInputComponentHandle_t GRIP = 2;
+constexpr vr::VRInputComponentHandle_t STEAM_LINK_STICK_Y = 3;
 constexpr DWORD SETTINGS_RELOAD_MS = 1100;  // 드라이버는 1초마다 설정을 다시 읽는다
 constexpr DWORD FRAME_MS = 5;
 constexpr int FRAMES_PER_STEP = 12;
@@ -38,6 +44,8 @@ constexpr double SLOW_SPEED = 1.2;
 constexpr double SPIKE_SPEED = 40.0;  // 튐 판정 기준(25 m/s)보다 빠름
 constexpr double CHANGED_M_S = 0.1;
 constexpr float STICK_UP = 0.9f;
+constexpr float STICK_HALF = 0.4f;  // D-pad 기준(0.5)보다 작고, 감도 조정이 켜져 있으면 값이 바뀌는 크기
+constexpr float HAPTIC_AMPLITUDE = 0.2f;
 
 int g_failures = 0;
 void check(bool ok, const std::string& what) {
@@ -57,18 +65,19 @@ public:
     vr::ETrackedPropertyError WritePropertyBatch(vr::PropertyContainerHandle_t, vr::PropertyWrite_t*, uint32_t) override { return vr::TrackedProp_Success; }
     const char* GetPropErrorNameFromEnum(vr::ETrackedPropertyError) override { return ""; }
     vr::PropertyContainerHandle_t TrackedDeviceToPropertyContainer(vr::TrackedDeviceIndex_t device) override {
-        return device <= LEFT_HAND ? containerOf(device) : vr::k_ulInvalidPropertyContainer;
+        return device <= STEAM_LINK_HAND ? containerOf(device) : vr::k_ulInvalidPropertyContainer;
     }
     static vr::PropertyContainerHandle_t containerOf(uint32_t device) { return device + 1; }
 
 private:
     static void read(vr::PropertyContainerHandle_t container, vr::PropertyRead_t& p) {
-        bool hand = container == containerOf(LEFT_HAND);
+        bool steamLink = container == containerOf(STEAM_LINK_HAND);
+        bool hand = steamLink || container == containerOf(LEFT_HAND);
         p.eError = vr::TrackedProp_Success;
         if (p.prop == vr::Prop_DeviceClass_Int32) writeInt(p, hand ? vr::TrackedDeviceClass_Controller : vr::TrackedDeviceClass_HMD);
         else if (p.prop == vr::Prop_ControllerRoleHint_Int32) writeInt(p, hand ? vr::TrackedControllerRole_LeftHand : vr::TrackedControllerRole_Invalid);
-        else if (p.prop == vr::Prop_ModelNumber_String) writeText(p, hand ? CONTROLLER_MODEL : "Meta Quest 3");
-        else if (p.prop == vr::Prop_SerialNumber_String) writeText(p, hand ? CONTROLLER_SERIAL : "TEST_HEAD");
+        else if (p.prop == vr::Prop_ModelNumber_String) writeText(p, steamLink ? STEAM_LINK_MODEL : hand ? CONTROLLER_MODEL : "Meta Quest 3");
+        else if (p.prop == vr::Prop_SerialNumber_String) writeText(p, steamLink ? STEAM_LINK_CONTROLLER_SERIAL : hand ? CONTROLLER_SERIAL : "TEST_HEAD");
         else p.eError = vr::TrackedProp_UnknownProperty;
     }
     static void writeInt(vr::PropertyRead_t& p, int32_t value) {
@@ -142,6 +151,44 @@ bool sameMotion(const Result& r) {
            std::memcmp(&r.in.qRotation, &r.out.qRotation, sizeof(r.in.qRotation)) == 0;
 }
 
+// Steam Link 컨트롤러로 같은 동작을 한다
+Result playSteamLink(double handDistance, float stick) {
+    Result r;
+    for (int i = 0; i < FRAMES_PER_STEP; ++i) {
+        vr::DriverPose_t head = makePose(0, 0);
+        PoseFixer::I().process(HEAD, head);
+        r.in = r.out = makePose(-handDistance, HAND_SPEED);
+        PoseFixer::I().process(STEAM_LINK_HAND, r.out);
+        r.stick = PoseFixer::I().onScalarUpdated(STEAM_LINK_STICK_Y, stick, 0);
+        Sleep(FRAME_MS);
+    }
+    return r;
+}
+
+float hapticAmplitude(uint32_t device) {
+    vr::VREvent_t event{};
+    event.eventType = vr::VREvent_Input_HapticVibration;
+    event.data.hapticVibration.containerHandle = FakeProperties::containerOf(device);
+    event.data.hapticVibration.fAmplitude = HAPTIC_AMPLITUDE;
+    PoseFixer::I().onDriverEvent(event);
+    return event.data.hapticVibration.fAmplitude;
+}
+
+bool samePose(const Result& r) { return std::memcmp(&r.in, &r.out, sizeof(r.in)) == 0; }
+
+void checkSteamLink(const std::string& name, bool dpad) {
+    Result away = playSteamLink(FAR_FROM_FACE_M, STICK_HALF);
+    check(samePose(away), name + ": pose is not changed");
+    check(away.stick == STICK_HALF && !g_padUp, name + ": hand away -> stick reaches the game unchanged");
+    check(hapticAmplitude(STEAM_LINK_HAND) == HAPTIC_AMPLITUDE, name + ": haptic is not changed");
+    Result face = playSteamLink(NEAR_FACE_M, STICK_UP);
+    if (dpad) check(face.stick == 0 && g_padUp, name + ": hand at face -> D-pad up, stick hidden");
+    else check(face.stick == STICK_UP && !g_padUp, name + ": hand at face -> no D-pad, stick reaches the game");
+    check(samePose(face), name + ": pose at the face is not changed");
+    Result back = playSteamLink(FAR_FROM_FACE_M, STICK_UP);
+    check(back.stick == STICK_UP && !g_padUp, name + ": hand away again -> D-pad released, stick back");
+}
+
 void checkPassThrough(const std::string& name) {
     Result away = play(FAR_FROM_FACE_M);
     check(sameMotion(away), name + ": position and velocity are not changed");
@@ -204,6 +251,16 @@ int main() {
     reloadSettings("throwFix=0\nangleOffset=1\nangleOffsetDeg=20\n");
     Result tilted = play(FAR_FROM_FACE_M);
     check(sameMotion(tilted) && std::fabs(tilted.out.qDriverFromHeadRotation.x) > CHANGED_M_S, "angle offset works with throw fix off");
+
+    PoseFixer::I().onComponentCreated(FakeProperties::containerOf(STEAM_LINK_HAND), "/input/joystick/y", STEAM_LINK_STICK_Y, true);
+    checkSteamLink("Steam Link", true);
+    reloadSettings("throwFix=1\nvdFrameFix=1\nangleOffset=1\nangleOffsetDeg=20\nstickTuning=1\nstickDeadzone=0.3\nstickCurve=2\nhapticBoost=1\nignoreSerial=VRLINK\n");
+    check(hapticAmplitude(LEFT_HAND) != HAPTIC_AMPLITUDE, "Virtual Desktop controller: haptic boost works");
+    checkSteamLink("Steam Link with every tuning on", true);
+    reloadSettings("dpadEmulation=0\n");
+    checkSteamLink("Steam Link with D-pad off", false);
+    reloadSettings(std::string("dpadEmulation=1\nignoreSerial=") + CONTROLLER_SERIAL + "\n");
+    check(play(NEAR_FACE_M).stick == STICK_UP && !g_padUp, "other controller in ignoreSerial: still ignored, no D-pad");
 
     std::printf(g_failures ? "\n%d FAILED\n" : "\nALL PASSED\n", g_failures);
     return g_failures ? 1 : 0;

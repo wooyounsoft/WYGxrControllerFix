@@ -240,11 +240,13 @@ PoseFixer::DeviceKind PoseFixer::classify(uint32_t deviceIndex) const {
     std::string model = props->GetStringProperty(container, vr::Prop_ModelNumber_String);
     if (model.empty()) return DeviceKind::Unknown;  // 아직 속성이 안 채워짐 → 나중에 다시
     std::string serial = props->GetStringProperty(container, vr::Prop_SerialNumber_String);
-    if (!m_settings.ignoreSerial.empty() && serial.find(m_settings.ignoreSerial) != std::string::npos) {
-        DriverLog("device %u: model='%s' serial='%s' -> ignored (ignoreSerial)", deviceIndex, model.c_str(), serial.c_str());
-        return DeviceKind::Ignored;
-    }
     bool target = deviceClass == vr::TrackedDeviceClass_Controller && model.find(m_settings.modelMatch) != std::string::npos;
+    if (!m_settings.ignoreSerial.empty() && serial.find(m_settings.ignoreSerial) != std::string::npos) {
+        bool dpadOnly = target && serial.find(controllerfix::STEAM_LINK_SERIAL) != std::string::npos;
+        DriverLog("device %u: model='%s' serial='%s' -> %s", deviceIndex, model.c_str(), serial.c_str(),
+                  dpadOnly ? "D-pad only (Steam Link)" : "ignored (ignoreSerial)");
+        return dpadOnly ? DeviceKind::DpadOnly : DeviceKind::Ignored;
+    }
     DriverLog("device %u: model='%s' class=%d -> %s", deviceIndex, model.c_str(), deviceClass, target ? "TARGET" : "ignored");
     return target ? DeviceKind::Target : DeviceKind::Ignored;
 }
@@ -260,9 +262,9 @@ void PoseFixer::process(uint32_t deviceIndex, vr::DriverPose_t& pose) {
     }
     DeviceState& dev = m_devices[deviceIndex];
     if (dev.kind == DeviceKind::Unknown) dev.kind = classify(deviceIndex);
-    if (dev.kind != DeviceKind::Target) return;
+    if (dev.kind != DeviceKind::Target && dev.kind != DeviceKind::DpadOnly) return;
     updateDpadGesture(dev, deviceIndex, pose);
-    if (questPassThrough()) return;  // Quest: D-pad 만 동작, 포즈는 그대로
+    if (dev.kind == DeviceKind::DpadOnly || questPassThrough()) return;  // Steam Link, Quest: D-pad 만 동작, 포즈는 그대로
 
     if (!pose.poseIsValid || pose.result != vr::TrackingResult_Running_OK) {
         dev.estimator.reset();
@@ -390,14 +392,16 @@ float PoseFixer::onScalarUpdated(vr::VRInputComponentHandle_t handle, float valu
         auto stick = m_stickAxes.find(handle);
         if (stick != m_stickAxes.end()) {
             int device = deviceForContainer(stick->second.container);
-            if (device < 0 || !m_settings.enabled || m_devices[device].kind != DeviceKind::Target) return value;
+            if (device < 0 || !m_settings.enabled) return value;
             DeviceState& dev = m_devices[device];
+            if (dev.kind != DeviceKind::Target && dev.kind != DeviceKind::DpadOnly) return value;
             dev.stickRaw[stick->second.axis] = value;
             if (dpadActive() && m_dpadHeld && isHand(stick->second.container, vr::TrackedControllerRole_LeftHand)) {
                 controllerfix::DpadState dpad = controllerfix::dpadFromStick(m_settings.dpad, {dev.stickRaw[0], dev.stickRaw[1]});
                 VirtualPad::I().setDpad(dpad.up, dpad.down, dpad.left, dpad.right);
                 return 0;  // D-pad 로 쓰는 동안 게임에는 스틱을 놓은 것으로 보낸다
             }
+            if (dev.kind == DeviceKind::DpadOnly) return value;
             controllerfix::Vec2 shaped = controllerfix::shapeStick(m_settings.stick, {dev.stickRaw[0], dev.stickRaw[1]});
             return static_cast<float>(stick->second.axis == 0 ? shaped.x : shaped.y);
         }

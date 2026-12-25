@@ -47,7 +47,7 @@ const char* DEFAULT_INI =
     "; 헤드셋 모델명에 이 문자열이 있을 때만 동작 (비우면 모든 헤드셋)\n"
     "; VD는 Galaxy XR도 'Meta Quest 3'로 보고하므로 보통은 비워 둡니다\n"
     "hmdMatch=\n"
-    "; 시리얼에 이 문자열이 있는 컨트롤러는 건드리지 않음 (기본: Steam Link 컨트롤러)\n"
+    "; 시리얼에 이 문자열이 있는 컨트롤러는 건드리지 않음 (기본: Steam Link 컨트롤러, D-pad 는 동작)\n"
     "ignoreSerial=VRLINK\n"
     "; VDXR 게임: 대상 런타임 이름 포함 문자열\n"
     "runtimeMatch=VirtualDesktop\n"

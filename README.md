@@ -1,6 +1,6 @@
 # WYGxrControllerFix
 
-**D-pad gesture** and controller tuning for Samsung **Galaxy XR** (and Quest 3) in PCVR through **Virtual Desktop**: SteamVR games and VDXR (OpenXR) games.
+**D-pad gesture** and controller tuning for Samsung **Galaxy XR** (and Quest 3) in PCVR through **Virtual Desktop**: SteamVR games and VDXR (OpenXR) games. The D-pad gesture also works through **Steam Link**.
 
 > **Throw fix: no longer needed, off by default.** Virtual Desktop fixed controller throwing on Android XR in its November 2026 update,
 > so since v0.8.2 this tool leaves throws alone. Update Virtual Desktop first. Turn the throw fix on (`manager.bat`, item 2)
@@ -11,10 +11,10 @@
 ## Features
 
 - **D-pad gesture**: put your left hand near your face and use the left stick as a D-pad (on by default, turn it off in `manager.bat`; the choice is kept).
+- **Steam Link**: only the D-pad gesture is used. Hand position, throws, haptics and stick response are left exactly as they are.
 - **Quest 3**: through Virtual Desktop, Galaxy XR works internally as a Quest 3, so the same install also gives you the D-pad gesture on a Quest 3. The headset is detected automatically, and `manager.bat` shows only the items for the connected headset.
 - **Optional tuning** (off by default): stronger haptics, controller angle, thumbstick deadzone/curve.
 - **Switching headsets**: restart the Virtual Desktop Streamer on the PC before connecting the other headset.
-- Steam Link is left untouched.
 
 ### Throw fix (off by default, for older Virtual Desktop versions)
 
@@ -70,7 +70,10 @@ Press `S` for status: whether the add-on and VDXR layer are registered and wheth
 With the throw fix on, it also shows whether the last VDXR game requests the runtime's velocity (the fix applies; whether throws actually use it
 depends on the game) or never asks for it (throws are computed from hand movement, fix not involved).
 
-**Scope**: SteamVR games and VDXR games through Virtual Desktop.
+**Scope**: SteamVR games and VDXR games through Virtual Desktop. Through Steam Link, only the D-pad gesture.
+In SteamVR games (Virtual Desktop or Steam Link) the D-pad is sent as a virtual Xbox pad, so the game has to accept a gamepad.
+VR mods that replace the gamepad input do not see it. Example: Resident Evil 4 with RE4VR, when it runs through SteamVR or Steam Link.
+Use the mod's own D-pad there (hold the left trigger + right stick). Through VDXR the gesture works in RE4VR.
 The effect of the throw fix in VDXR games depends on the game: games that calculate throws from hand movement
 themselves already work and are not changed.
 Lighthouse controllers (e.g. GripVR) are not touched.
@@ -100,7 +103,7 @@ cmake --build build --config Release
 build\Release\EstimatorTest.exe
 build\Release\DriverThrowFixTest.exe
 build\Release\LayerDpadTest.exe deploy\openxr\XR_APILAYER_WY_gxr_controllerfix.dll
-tools\package.ps1 -Version 0.8.2
+tools\package.ps1 -Version 0.9.0
 ```
 
 ## Support
@@ -115,17 +118,19 @@ MIT. Third-party: MinHook (BSD 2-Clause), ViGEmClient (MIT), ViGEmBus installer 
 
 ## 한국어
 
-Virtual Desktop으로 PCVR을 할 때 Galaxy XR(과 Quest 3) 컨트롤러에 **D-pad 제스처**와 조작 조정 기능을 더합니다. SteamVR 게임과 VDXR 게임 모두 적용됩니다.
+Virtual Desktop으로 PCVR을 할 때 Galaxy XR(과 Quest 3) 컨트롤러에 **D-pad 제스처**와 조작 조정 기능을 더합니다. SteamVR 게임과 VDXR 게임 모두 적용됩니다. D-pad 제스처는 **Steam Link**에서도 동작합니다.
 
 > **던지기 보정은 이제 필요 없어서 기본으로 꺼져 있습니다.** Virtual Desktop이 2026년 11월 업데이트에서 Android XR 컨트롤러 던지기를 수정했습니다.
 > 그래서 v0.8.2부터 이 도구는 던지기를 건드리지 않습니다. 먼저 Virtual Desktop을 업데이트하세요.
 > 예전 버전을 계속 쓸 때만 던지기 보정을 켜면 됩니다 (`manager.bat`의 2번).
 
 - **D-pad 제스처**: 왼손을 얼굴 가까이 대고 왼쪽 스틱을 밀면 D-pad로 동작합니다 (기본 켜짐, `manager.bat`에서 끄면 그대로 유지).
+- **Steam Link**: D-pad 제스처만 동작합니다. 손 위치, 던지기, 진동, 스틱 감도는 원래 그대로 둡니다.
+- SteamVR 게임(Virtual Desktop, Steam Link)에서는 D-pad를 가상 Xbox 패드로 보내므로, 게임패드 입력을 받는 게임에서 동작합니다.
+  게임패드 입력을 직접 대신하는 VR 모드에서는 동작하지 않습니다. 예: SteamVR이나 Steam Link로 실행한 바이오하자드 RE:4 (RE4VR). 이때는 모드에 있는 D-pad(왼쪽 트리거를 누른 채 오른쪽 스틱)를 쓰세요. VDXR로 실행하면 RE4VR에서도 제스처가 동작합니다.
 - **Quest 3**: Virtual Desktop에서 Galaxy XR은 내부적으로 Quest 3처럼 동작하므로, 같은 설치로 Quest 3에서도 D-pad 제스처를 쓸 수 있습니다. 헤드셋은 자동으로 구분하고, `manager.bat`도 연결한 헤드셋에 맞는 항목만 보여 줍니다.
 - **취향 조정** (기본 꺼짐): 진동 강화, 컨트롤러 각도 조정 (`settings.ini`), 스틱 데드존/감도 (`manager.bat`).
 - **헤드셋 바꿔 쓰기**: 다른 헤드셋으로 접속하기 전에 PC의 Virtual Desktop Streamer를 재시작하세요.
-- Steam Link는 건드리지 않습니다.
 
 **던지기 보정 (기본 꺼짐, 예전 Virtual Desktop용)**: `throwFix` 하나로 SteamVR 게임과 VDXR 게임을 함께 켜고 끕니다. 꺼져 있으면 손 위치와 속도를 그대로 통과시킵니다. 켜면 다음이 적용됩니다.
 
