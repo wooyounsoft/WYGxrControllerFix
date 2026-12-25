@@ -80,7 +80,15 @@ Lighthouse controllers (e.g. GripVR) are not touched.
 Virtual Desktop (SteamVR Settings → Startup/Shutdown → Manage Add-ons). It also hooks into
 Virtual Desktop sessions, and throws can feel off. Turn it back on for Steam Link.
 `galaxyxr_driver_mode.bat` (in the zip, or [download it alone](packaging/galaxyxr_driver_mode.bat))
-does this for you: it closes SteamVR and switches between VD mode (driver off) and Steam Link mode (driver on).
+does this for you: it closes SteamVR and switches between two modes.
+It also switches SteamVR's Oculus driver, which Virtual Desktop uses to connect the headset; left on, it can make Steam Link stop at "host not responding".
+
+| Mode | Galaxy XR driver | Oculus driver |
+|---|---|---|
+| VD mode | off | on |
+| Steam Link mode | on | off |
+
+**After using Steam Link mode, switch back to VD mode before playing SteamVR games through Virtual Desktop.** Otherwise SteamVR may not find the headset.
 
 ## Build
 
@@ -135,6 +143,14 @@ Virtual Desktop으로 PCVR을 할 때 Galaxy XR(과 Quest 3) 컨트롤러에 **D
 설치했다면, Virtual Desktop으로 할 때는 꺼 주세요 (SteamVR 설정 → 시작/종료 → 애드온 관리).
 Virtual Desktop 세션에도 개입해서 던지기가 어색해질 수 있습니다. Steam Link으로 할 때 다시 켜면 됩니다.
 `galaxyxr_driver_mode.bat` (zip 안에 있음, [따로 받기](packaging/galaxyxr_driver_mode.bat))을 실행하면
-SteamVR을 종료하고 VD 모드(드라이버 끔) / Steam Link 모드(드라이버 켬)를 바로 바꿔 줍니다.
+SteamVR을 종료하고 두 모드를 바로 바꿔 줍니다.
+SteamVR의 Oculus 드라이버도 함께 바꿉니다. Virtual Desktop이 헤드셋을 연결할 때 쓰는 드라이버인데, 켜 둔 채로 Steam Link를 쓰면 "호스트 응답 없음"이 될 수 있습니다.
+
+| 모드 | Galaxy XR 드라이버 | Oculus 드라이버 |
+|---|---|---|
+| VD 모드 | 끔 | 켬 |
+| Steam Link 모드 | 켬 | 끔 |
+
+**Steam Link 모드를 쓴 뒤 Virtual Desktop으로 SteamVR 게임을 할 때는 먼저 VD 모드로 되돌리세요.** 그러지 않으면 SteamVR이 헤드셋을 찾지 못할 수 있습니다.
 
 **후원**: 도움이 되셨다면 커피 한 잔 사 주세요: **[PayPal로 $3 후원](https://paypal.me/wooyounsoft/3USD)**. 금액은 자유이고, 후원과 상관없이 계속 무료입니다.

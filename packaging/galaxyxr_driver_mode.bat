@@ -12,6 +12,9 @@ param([string]$Mode = '')
 $ErrorActionPreference = 'Stop'
 
 $DriverKey = 'driver_GalaxyXRNative'
+# VD 는 oculus 드라이버로 HMD 를 띄운다. Steam Link 모드에서 켜져 있으면 oculus HMD 가 먼저 활성 HMD 를 차지해
+# Steam Link 가 "호스트 응답 없음" 이 된다 → Steam Link 모드 = 끔, VD 모드 = 켬 (GalaxyXRNative 와 반대).
+$OculusDriverKey = 'driver_oculus'
 $SteamVrProcesses = @('vrmonitor', 'vrserver', 'vrcompositor', 'vrdashboard', 'vrwebhelper', 'vrstartup')
 $CloseWaitSeconds = 15
 $UTF8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -22,20 +25,25 @@ function Get-SettingsPath {
     return (Join-Path $steam 'config\steamvr.vrsettings')
 }
 
-function Get-DriverEnabled([string]$json) {
-    $m = [regex]::Match($json, '"' + $DriverKey + '"\s*:\s*\{[^{}]*?"enable"\s*:\s*(true|false)')
+function Get-DriverEnabled([string]$json, [string]$key = $DriverKey) {
+    $m = [regex]::Match($json, '"' + $key + '"\s*:\s*\{[^{}]*?"enable"\s*:\s*(true|false)')
     if ($m.Success) { return $m.Groups[1].Value -eq 'true' }
     return $null  # 설정에 없음 = SteamVR 기본값 (설치돼 있으면 켜짐)
 }
 
-function Set-DriverEnabled([string]$json, [bool]$enable) {
+function Set-DriverEnabled([string]$json, [bool]$enable, [string]$key = $DriverKey) {
     $value = if ($enable) { 'true' } else { 'false' }
-    $withEnable = '("' + $DriverKey + '"\s*:\s*\{[^{}]*?"enable"\s*:\s*)(true|false)'
+    $withEnable = '("' + $key + '"\s*:\s*\{[^{}]*?"enable"\s*:\s*)(true|false)'
     if ([regex]::IsMatch($json, $withEnable)) { return [regex]::Replace($json, $withEnable, '${1}' + $value) }
-    $block = '("' + $DriverKey + '"\s*:\s*\{)'
+    $block = '("' + $key + '"\s*:\s*\{)'
     if ([regex]::IsMatch($json, $block)) { return [regex]::Replace($json, $block, '${1} "enable" : ' + $value + ',') }
     # 블록이 없으면 맨 앞에 추가
-    return [regex]::Replace($json, '^\s*\{', "{`n   `"$DriverKey`" : {`n      `"enable`" : $value`n   },", 1)
+    return [regex]::Replace($json, '^\s*\{', "{`n   `"$key`" : {`n      `"enable`" : $value`n   },", 1)
+}
+
+function Show-OculusStatus([object]$enabled) {
+    $text = if ($enabled -eq $false) { '꺼짐 / OFF' } elseif ($enabled -eq $true) { '켜짐 / ON' } else { '설정 없음 (켜짐) / not set (ON)' }
+    Write-Host "  Oculus 드라이버 / oculus driver: $text"
 }
 
 function Close-SteamVR {
@@ -70,6 +78,7 @@ Write-Host ''
 Write-Host '  Galaxy XR 드라이버 모드 전환 / Galaxy XR driver mode (GalaxyXRNative)'
 Write-Host "  $path"
 Show-Status (Get-DriverEnabled $json)
+Show-OculusStatus (Get-DriverEnabled $json $OculusDriverKey)
 
 if (-not $Mode) {
     Write-Host ''
@@ -91,8 +100,12 @@ Close-SteamVR
 $json = [System.IO.File]::ReadAllText($path, $UTF8NoBom)  # SteamVR 이 종료하면서 다시 썼을 수 있음
 $backup = "$path.bak-drivermode"
 Copy-Item -LiteralPath $path -Destination $backup -Force
-[System.IO.File]::WriteAllText($path, (Set-DriverEnabled $json $enable), $UTF8NoBom)
+$json = Set-DriverEnabled $json $enable
+$json = Set-DriverEnabled $json (-not $enable) $OculusDriverKey
+[System.IO.File]::WriteAllText($path, $json, $UTF8NoBom)
 Write-Host ''
-Show-Status (Get-DriverEnabled ([System.IO.File]::ReadAllText($path, $UTF8NoBom)))
+$written = [System.IO.File]::ReadAllText($path, $UTF8NoBom)
+Show-Status (Get-DriverEnabled $written)
+Show-OculusStatus (Get-DriverEnabled $written $OculusDriverKey)
 Write-Host "  백업 / backup: $backup"
 Write-Host '  다음에 SteamVR 을 켜면 적용됩니다 / applies the next time SteamVR starts'

@@ -98,6 +98,10 @@ D-pad 제스처와 조작 조정 기능을 더합니다.
   Virtual Desktop으로 할 때는 꺼 주세요 (SteamVR 설정 → 시작/종료 → 애드온 관리).
   VD 세션에도 개입해서 던지기가 어색해질 수 있습니다. Steam Link으로 할 때 다시 켜면 됩니다.
   galaxyxr_driver_mode.bat 을 실행하면 SteamVR 을 종료하고 VD 모드(끔) / Steam Link 모드(켬)를 바꿔 줍니다.
+  SteamVR 의 Oculus 드라이버도 함께 바꿉니다 (VD 모드 = 켬, Steam Link 모드 = 끔).
+  VD 가 헤드셋을 연결할 때 쓰는 드라이버인데, 켜 둔 채로 Steam Link 를 쓰면 "호스트 응답 없음"이 될 수 있습니다.
+  Steam Link 모드를 쓴 뒤 VD 로 SteamVR 게임을 할 때는 먼저 VD 모드로 되돌리세요.
+  그러지 않으면 SteamVR 이 헤드셋을 찾지 못할 수 있습니다.
 
 [문제 해결 / 피드백]
 - manager.bat (관리 도구): 기능을 번호로 켜고 끕니다 (게임 중에도 1초 안에 반영, 설정은 유지).
@@ -136,6 +140,10 @@ If you also use the Galaxy XR driver for Steam Link (GalaxyXR-Driver, GalaxyXRNa
 turn it off while playing through Virtual Desktop (SteamVR Settings > Startup/Shutdown >
 Manage Add-ons); it also hooks into VD sessions and throws can feel off.
 galaxyxr_driver_mode.bat switches it for you (VD mode = off, Steam Link mode = on).
+It also switches SteamVR's Oculus driver (VD mode = on, Steam Link mode = off): VD uses it to
+connect the headset, but left on it can make Steam Link stop at "host not responding".
+After using Steam Link mode, switch back to VD mode before playing SteamVR games through VD,
+otherwise SteamVR may not find the headset.
 Install: close SteamVR, extract to a permanent folder, run install.bat
 (registers the SteamVR add-on and the VDXR layer for the current user).
 Uninstall: close SteamVR, run uninstall.bat, delete the folder.
