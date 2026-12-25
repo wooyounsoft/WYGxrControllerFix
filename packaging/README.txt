@@ -1,30 +1,32 @@
-﻿WYGxrControllerFix v0.8.1 - Galaxy XR + Virtual Desktop 컨트롤러 보정
+﻿WYGxrControllerFix v0.8.2 - Galaxy XR + Virtual Desktop 컨트롤러 도구
 =====================================================================
 
 [무엇을 하나요]
-Galaxy XR 컨트롤러를 Virtual Desktop(VD) 환경에 맞게 보정해서
-던지는 방향과 세기가 손동작대로 나가게 합니다.
-지연이나 떨림은 추가되지 않습니다.
+Virtual Desktop(VD)으로 PCVR을 할 때 Galaxy XR(과 Quest 3) 컨트롤러에
+D-pad 제스처와 조작 조정 기능을 더합니다.
+
+  ** 던지기 보정은 이제 필요 없어서 기본으로 꺼져 있습니다 **
+     Virtual Desktop이 2026년 11월 업데이트에서 Android XR 컨트롤러 던지기를 수정했습니다.
+     그래서 v0.8.2 부터 이 도구는 던지기를 건드리지 않습니다. 먼저 Virtual Desktop을 업데이트하세요.
+     예전 버전을 계속 쓸 때만 manager.bat 의 2번으로 켜면 됩니다.
 
   - 적용: SteamVR 게임 (예: Half-Life: Alyx)
           VDXR(OpenXR)로 실행되는 게임
-          (VDXR 게임은 게임에 따라 효과가 다릅니다. 손 움직임으로 던지기를
-           직접 계산하는 게임은 원래도 잘 되고, 그대로 둡니다)
-  - 자동 판별: 필요한 기기(Galaxy XR)에만 적용하고,
-    Steam Link 에서는 스스로 꺼집니다.
+  - D-pad 제스처: 왼손을 얼굴 가까이 댄 채 왼쪽 스틱을 밀면 D-pad 로 동작합니다 (기본 켜짐).
+  - Steam Link 는 건드리지 않습니다.
   - Quest 3: VD에서 Galaxy XR은 내부적으로 Quest 3처럼 동작하므로 같은 설치로 Quest 3에서도
-    쓸 수 있습니다. Quest에서는 던지기 보정을 빼고 D-pad 제스처를 지원합니다.
+    D-pad 제스처를 쓸 수 있습니다.
     헤드셋은 자동으로 구분하고, manager.bat 도 연결한 헤드셋에 맞는 항목만 보여 줍니다.
     헤드셋을 바꿔 쓸 때는 다른 헤드셋으로 접속하기 전에 PC의 VD Streamer를 재시작하세요.
-    (판별 전 처음 몇 초는 보정을 적용한 상태로 시작합니다.
-     VDXR 게임은 휘두르는 동안 보정을 조금씩 더 정밀하게 다듬습니다)
-  - 자동 보정: 접속할 때마다 처음 몇 초 동안의 평소 손 움직임으로 보정값을
-    스스로 맞춥니다 (SteamVR, VDXR 게임 모두, 기본 켜짐).
-  - 손 위치 정확도 (SteamVR 게임): 손 위치와 각도가 실제 손에 더 가깝게 맞습니다.
   - 취향 조정 (기본 꺼짐, settings.ini 또는 manager.bat):
       진동 강화 / 컨트롤러 각도 조정 / 스틱 데드존과 감도
   - OpenVR Space Calibrator, 라이트하우스 컨트롤러(GripVR 등)와 함께 사용 가능
     (라이트하우스 컨트롤러에는 적용되지 않습니다)
+  - 던지기 보정 (기본 꺼짐, 예전 VD 용): 켜면 던지는 방향과 세기가 손동작대로 나가고,
+    놓을 때 속도 보정, 세션별 자동 보정, 손 위치 정확도(SteamVR 게임)가 함께 적용됩니다.
+    Galaxy XR 에서만 동작하고, 필요한지 자동으로 판별합니다.
+    (판별 전 처음 몇 초는 보정을 적용한 상태로 시작합니다)
+    VDXR 게임은 게임에 따라 효과가 다릅니다. 손 움직임으로 던지기를 직접 계산하는 게임은 그대로 둡니다.
 
 [설치]
 1. SteamVR을 종료합니다.
@@ -48,12 +50,22 @@ Galaxy XR 컨트롤러를 Virtual Desktop(VD) 환경에 맞게 보정해서
        아래 항목을 직접 고치려면 %LOCALAPPDATA%\WYGxrControllerFix\settings.ini
 게임 실행 중에 저장하면 1초 안에 반영됩니다 (재시작 불필요).
   enabled=0/1            전체 끄기/켜기 (바로 비교해 볼 수 있음)
-  openxrEnabled=0/1      VDXR 게임 던지기 보정만 끄기/켜기 (D-pad 는 dpadEmulation 으로 따로)
-  poseLagFix=0/1         손 위치 정확도, SteamVR 게임 (기본 켜짐)
+  dpadEmulation=0/1      왼손을 얼굴 가까이 댄 채 왼쪽 스틱을 밀면 D-pad (기본 켜짐,
+                         manager.bat 에서 끄면 다음 실행에도 유지)
+                         그동안 게임에는 왼쪽 스틱을 놓은 것으로 보냅니다.
+                         게임에 D-pad 입력이 있으면 그걸 누르고, 없으면 가상 Xbox 패드로 보냅니다
+                         (ViGEmBus, 처음 쓸 때 패드가 생김). UEVR 게임에서는 자동으로 꺼집니다.
+  dpadHaptic=0/1         D-pad 에 들어갈 때 왼손 진동, VDXR 게임 (기본 켜짐)
+  dpadTrigger=gesture    gesture = 왼손을 얼굴 가까이, stick = 오른쪽 스틱을 누른 채
+  dpadGestureDist=0.22   손과 머리 거리(m), dpadThreshold=0.5 스틱 민감도
   hapticBoost=0/1        진동 강화 (기본 꺼짐), hapticGain=1.5 세기 배율, hapticMinMs=20 최소 길이
   angleOffset=0/1        컨트롤러 각도 조정 (기본 꺼짐), angleOffsetDeg=0 (+ = 앞쪽을 위로)
   stickTuning=0/1        스틱 조정 (기본 꺼짐), stickDeadzone=0.10, stickCurve=1.0 (클수록 가운데가 덜 민감)
-  vdFrameFix=auto        auto = 자동 판별 (권장), 1 = 항상 적용, 0 = 끄기
+  throwFix=0/1           던지기 보정, SteamVR 과 VDXR 게임 공통 (기본 꺼짐, 최신 VD 에서는 필요 없음)
+
+  아래는 throwFix=1 일 때만 쓰입니다.
+  vdFrameFix=auto        auto = 필요할 때만 자동 적용 (권장), 1 = 항상 적용, 0 = 손 움직임으로 속도를 직접 추정
+  poseLagFix=0/1         손 위치 정확도, SteamVR 게임 (기본 켜짐)
   linearScale            던지는 힘 배율 (기본 1.0). 너무 세게 느껴지면 0.85~0.9
   angularScale           손목 회전 배율 (기본 1.0)
   releaseBoost=0/1       놓는 순간, 직전에 충분히 빨랐던 순간의 속도와 방향을 잠깐 유지
@@ -75,16 +87,8 @@ Galaxy XR 컨트롤러를 Virtual Desktop(VD) 환경에 맞게 보정해서
                          spikeMaxSpeed=25 (m/s), spikeHoldMs=150
   vdAngularPitchDeg=15   손목 회전 보정 각도 (자동 보정이 끝나기 전까지 사용)
   vdAutoCalibrate=1      접속할 때마다 평소 손 움직임으로 보정 각도를 자동으로 맞춤 (몇 초)
-  dpadEmulation=0/1      왼손을 얼굴 가까이 댄 채 왼쪽 스틱을 밀면 D-pad (기본 켜짐,
-                         manager.bat 에서 끄면 다음 실행에도 유지)
-                         그동안 게임에는 왼쪽 스틱을 놓은 것으로 보냅니다.
-                         게임에 D-pad 입력이 있으면 그걸 누르고, 없으면 가상 Xbox 패드로 보냅니다
-                         (ViGEmBus, 처음 쓸 때 패드가 생김). UEVR 게임에서는 자동으로 꺼집니다.
-  dpadHaptic=0/1         D-pad 에 들어갈 때 왼손 진동, VDXR 게임 (기본 켜짐)
-  dpadTrigger=gesture    gesture = 왼손을 얼굴 가까이, stick = 오른쪽 스틱을 누른 채
-  dpadGestureDist=0.22   손과 머리 거리(m), dpadThreshold=0.5 스틱 민감도
 
-참고: 처음에는 던지는 힘이 이전보다 세게 느껴질 수 있습니다.
+참고: 던지기 보정을 켜면 처음에는 던지는 힘이 이전보다 세게 느껴질 수 있습니다.
 
 [알려진 한계]
 - 게임마다 던지기 처리 방식이 달라서, 라이트하우스 컨트롤러로도 던지기가
@@ -97,15 +101,17 @@ Galaxy XR 컨트롤러를 Virtual Desktop(VD) 환경에 맞게 보정해서
 
 [문제 해결 / 피드백]
 - manager.bat (관리 도구): 기능을 번호로 켜고 끕니다 (게임 중에도 1초 안에 반영, 설정은 유지).
-  S 를 누르면 설치 상태와 마지막 게임에서 보정이 켜졌는지 보여 줍니다.
-  마지막 VDXR 게임의 던지기 방식도 보여 줍니다: 런타임 속도 요청(보정 적용, 실제로 쓰는지는 게임마다 다름) /
+  S 를 누르면 설치 상태와 던지기 보정이 켜져 있는지 보여 줍니다.
+  던지기 보정을 켰다면 마지막 VDXR 게임의 던지기 방식도 보여 줍니다: 런타임 속도 요청(보정 적용, 실제로 쓰는지는 게임마다 다름) /
   손 움직임으로 직접 계산(원래도 잘 되는 게임, 보정 영향 없음).
 - 동작 확인 (SteamVR): C:\Program Files (x86)\Steam\logs\vrserver.txt 에서 "WYGxrControllerFix" 검색
     "TARGET"                       컨트롤러에 적용 중
+    아래 두 줄은 던지기 보정을 켰을 때만 나옵니다
     "GXR detected -> fix ON"       Galaxy XR 감지, 보정 사용
     "not needed -> fix OFF"        보정이 필요 없는 기기, 보정 안 함
 - 동작 확인 (VDXR): %LOCALAPPDATA%\WYGxrControllerFix\openxr_layer.log
     "ACTIVE"                       VDXR 게임에 적용 중
+    "throwFix=0"                   던지기 보정 꺼짐 (기본)
     "GXR detected -> fix ON"       위와 같음
 - 피드백 주실 때 위 로그 줄과 게임 이름, 느낌(방향/세기/떨림)을 알려 주세요.
 - 백신이 경고할 수 있습니다: SteamVR 안에서 컨트롤러 데이터를 보정하는
@@ -113,16 +119,18 @@ Galaxy XR 컨트롤러를 Virtual Desktop(VD) 환경에 맞게 보정해서
 
 ----------------------------------------------------------------
 English (short)
-Tunes Samsung Galaxy XR controllers through Virtual Desktop, for SteamVR games and
-VDXR (OpenXR) games: throws follow your hand motion in direction and strength.
-No added latency or jitter.
-Also: more accurate hand position in SteamVR games,
-and optional tuning (off by default): stronger haptics, controller angle,
+D-pad gesture and controller tuning for Samsung Galaxy XR (and Quest 3) through Virtual Desktop,
+for SteamVR games and VDXR (OpenXR) games.
+D-pad gesture (on by default): left hand near your face + left stick = D-pad.
+THROW FIX: no longer needed, OFF BY DEFAULT. Virtual Desktop fixed controller throwing on
+Android XR in its November 2026 update, so since v0.8.2 this tool leaves throws alone.
+Update Virtual Desktop first; turn the throw fix on (manager.bat, item 2) only if you stay on
+an older version.
+Optional tuning (off by default): stronger haptics, controller angle,
 thumbstick deadzone/curve (settings.ini; stick tuning also in manager.bat).
-Auto-detection: the fix turns itself off on devices that don't need it
-(Steam Link). Lighthouse controllers are not touched.
-Quest 3: through VD, Galaxy XR works internally as a Quest 3, so the same install also works
-on a Quest 3: throw fixes are left out and the D-pad gesture is supported. The headset is
+Steam Link and lighthouse controllers are not touched.
+Quest 3: through VD, Galaxy XR works internally as a Quest 3, so the same install also gives
+you the D-pad gesture on a Quest 3. The headset is
 detected automatically. When switching headsets, restart the VD Streamer first.
 If you also use the Galaxy XR driver for Steam Link (GalaxyXR-Driver, GalaxyXRNative),
 turn it off while playing through Virtual Desktop (SteamVR Settings > Startup/Shutdown >
@@ -132,10 +140,10 @@ Install: close SteamVR, extract to a permanent folder, run install.bat
 (registers the SteamVR add-on and the VDXR layer for the current user).
 Uninstall: close SteamVR, run uninstall.bat, delete the folder.
 Settings: %LOCALAPPDATA%\WYGxrControllerFix\settings.ini (live reload)
-Manager: run manager.bat to see the status (registration, whether the fix was active in the
-last game) and to turn the fixes on/off (applies within 1 s, even in game). For the last VDXR game
-it also shows whether the game requests the runtime's velocity or never asks for it.
-  vdFrameFix=auto|1|0, linearScale (default 1.0),
+Manager: run manager.bat to see the status (registration, whether the throw fix is on)
+and to turn features on/off (applies within 1 s, even in game).
+  throwFix=0|1 (default 0: throw fix for SteamVR and VDXR games). Used only with throwFix=1:
+  vdFrameFix=auto|1|0, poseLagFix=0|1, linearScale (default 1.0),
   releaseBoost=0|1 (default 1: after grip release, holds the speed and direction of the
   last fast moment of the swing for 60 ms; tune with releasePeakMs / releaseHoldMs /
   releaseFastRatio / releaseLookbackMs / openxrReleaseLookbackMs / releaseDirWindowMs /

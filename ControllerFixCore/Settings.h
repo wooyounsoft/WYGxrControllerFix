@@ -22,7 +22,9 @@ struct Settings {
     // 시리얼에 포함되면 대상에서 제외 (빈 값 = 제외 없음). Steam Link 은 Quest 컨트롤러로 보고하지만 시리얼이 "VRLINK..."
     std::string ignoreSerial = "VRLINK";
     std::string runtimeMatch = "VirtualDesktop";  // OpenXR 레이어: 런타임 이름에 포함돼야 동작 (빈 값 = 모든 런타임)
-    bool openxrEnabled = true;  // VDXR 게임의 던지기 보정만 켜고 끈다. D-pad 는 dpad.enabled 로 따로
+    // 던지기 보정 (SteamVR, VDXR 공통). 최신 Virtual Desktop 에서는 필요 없어 기본 꺼짐.
+    // 끄면 위치와 속도를 건드리지 않는다. D-pad, 각도 조정, 진동, 스틱은 각자 설정만 따른다.
+    bool throwFix = false;
     bool vdDump = false;  // driver_oculus DriverPose 와 VD 공유 메모리 원본을 CSV 로 기록 (진단용)
     bool openxrCapture = false;  // 런타임 원래 포즈/속도를 CSV로 기록 (진단용)
     bool blendEnabled = true;

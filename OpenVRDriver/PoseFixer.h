@@ -67,7 +67,8 @@ private:
     static bool isHand(vr::PropertyContainerHandle_t container, vr::ETrackedControllerRole role);
     bool dpadActive() const;
     void pollHeadset();
-    bool throwFixOff() const;  // D-pad 만 동작
+    bool questPassThrough() const;  // Quest: D-pad 만 동작
+    bool throwFixOff() const;       // 위치와 속도는 원래 값 그대로 (Quest 또는 throwFix=0)
     void setDpadHeld(bool held);
     void updateDpadGesture(DeviceState& dev, uint32_t deviceIndex, const vr::DriverPose_t& pose);
     void logFrameInfo(DeviceState& dev, uint32_t deviceIndex, const vr::DriverPose_t& pose);

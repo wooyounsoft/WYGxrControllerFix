@@ -12,14 +12,15 @@ $LogTag = '[WYGxrControllerFix]'
 $VdSettingsFile = Join-Path $env:ProgramData 'Virtual Desktop\StreamerSettings.json'
 $FixOn = 'fix ON'
 $FixOff = 'fix OFF'
+$ThrowFixOffText = '던지기 보정: 꺼짐, 원래 속도 그대로 (D-pad 는 따로 동작) / throw fix: off, D-pad still works'
 
 # 메뉴에서 바꿀 수 있는 설정 (키, 기본값, 이름)
-# Params: 값 설정 (키, 기본값, 이름, 최소, 최대)
+# Params: 값 설정 (키, 기본값, 이름, 최소, 최대), Needs: 이 설정이 켜져 있을 때만 쓰이는 항목
 $GxrToggles = [ordered]@{
-    '1'  = @{ Key = 'enabled';       Default = '1'; Name = '전체 보정 / all fixes' }
-    '2'  = @{ Key = 'openxrEnabled'; Default = '1'; Name = 'VDXR 게임 던지기 보정 / throw fix in VDXR games' }
-    '3'  = @{ Key = 'releaseBoost';  Default = '1'; Name = '놓을 때 속도 보정 / release boost' }
-    '4'  = @{ Key = 'poseLagFix';    Default = '1'; Name = '손 위치 정확도 / hand position (SteamVR)' }
+    '1'  = @{ Key = 'enabled';       Default = '1'; Name = '전체 / everything' }
+    '2'  = @{ Key = 'throwFix';      Default = '0'; Name = '던지기 보정: 최신 VD 에서는 필요 없음 / throw fix: not needed with current VD' }
+    '3'  = @{ Key = 'releaseBoost';  Default = '1'; Needs = 'throwFix'; Name = '놓을 때 속도 보정 / release boost' }
+    '4'  = @{ Key = 'poseLagFix';    Default = '1'; Needs = 'throwFix'; Name = '손 위치 정확도 / hand position (SteamVR)' }
     '5'  = @{ Key = 'dpadEmulation'; Default = '1'; Name = 'D-pad: 왼손을 얼굴에 대고 왼쪽 스틱 / left hand at face + left stick' }
     '6'  = @{ Key = 'dpadHaptic';    Default = '1'; Name = 'D-pad 진동 (VDXR) / D-pad haptic (VDXR)' }
     '7'  = @{ Key = 'stickTuning';   Default = '0'; Name = '스틱 데드존/감도 / stick deadzone/curve'
@@ -41,9 +42,9 @@ function Get-Headset {
 }
 
 function Test-Quest { return (Get-Headset) -like '*Quest*' }
-# VDXR 게임에서 던지기 보정이 꺼져 있는지 (D-pad 는 이것과 상관없이 동작)
-function Test-VdxrThrowFixOff {
-    if ((Get-Setting 'openxrEnabled' '1') -eq '0') { return $true }
+# 던지기 보정이 꺼져 있는지 (D-pad 는 이것과 상관없이 동작)
+function Test-ThrowFixOff {
+    if ((Get-Setting 'throwFix' '0') -eq '0') { return $true }
     return (Test-Quest) -and (Get-Setting 'vdFrameFix' 'auto') -eq 'auto'
 }
 function Get-Toggles { if (Test-Quest) { return $QuestToggles } return $GxrToggles }
@@ -95,7 +96,8 @@ function Show-DriverHealth([string[]]$lines) {
     if ($stats.Count -eq 0) { return }
     $verdictOff = @($lines | Where-Object { $_.Contains($FixOff) }).Count -gt 0
     $replaced = ($stats | ForEach-Object { if ($_ -match 'replaced (\d+) poses') { [int64]$Matches[1] } } | Measure-Object -Maximum).Maximum
-    if ($replaced -eq 0 -and -not $verdictOff -and -not (Test-Quest)) { Show $false '컨트롤러에 보정이 적용되지 않았습니다 / no poses were fixed' }
+    if (Test-ThrowFixOff) { if ($failed.Count -eq 0) { Show $true '애드온 동작 중 / add-on running' } }
+    elseif ($replaced -eq 0 -and -not $verdictOff) { Show $false '컨트롤러에 보정이 적용되지 않았습니다 / no poses were fixed' }
     elseif ($failed.Count -eq 0) { Show $true "포즈 처리 정상 / poses fixed: $replaced" }
 }
 
@@ -141,7 +143,8 @@ function Show-Status {
         if ($lines) {
             Show-DriverHealth $lines
             $verdicts = LastVerdicts $lines
-            if ($verdicts) {
+            if (Test-ThrowFixOff) { Write-Host "  $ThrowFixOffText" }
+            elseif ($verdicts) {
                 Write-Host '  마지막 SteamVR 실행 / last SteamVR session:'
                 foreach ($v in $verdicts) { Write-Host "        $($v.Substring($v.IndexOf($LogTag) + $LogTag.Length).Trim())" }
             } else {
@@ -172,9 +175,9 @@ function Show-Status {
             Write-Host '  마지막 VDXR 게임 / last VDXR game:'
             Write-Host "        $($lines[$start])"
             $verdicts = LastVerdicts $lines[$start..($lines.Count - 1)]
-            $throwFixOff = Test-VdxrThrowFixOff
+            $throwFixOff = Test-ThrowFixOff
             $selfComputed = $false
-            if ($throwFixOff) { Write-Host '        던지기 보정: 꺼짐, 게임 원래 속도 그대로 (D-pad 는 따로 동작) / throw fix: off, D-pad still works' }
+            if ($throwFixOff) { Write-Host "        $ThrowFixOffText" }
             else { $selfComputed = Show-VelocityUse $lines[$start..($lines.Count - 1)] }
             if ($throwFixOff) { }
             elseif ($verdicts) { foreach ($v in $verdicts) { Write-Host "        $v" } }
@@ -184,9 +187,11 @@ function Show-Status {
         Write-Host '  아직 VDXR 게임 실행 기록이 없습니다 / no VDXR game run yet'
     }
     Write-Host ''
-    Write-Host "'GXR detected -> fix ON' = 보정 적용 중 / fix active" -ForegroundColor Cyan
-    Write-Host "'not needed -> fix OFF'  = 보정이 필요 없는 기기 (Quest, Steam Link) / not needed"
-    Write-Host ''
+    if (-not (Test-ThrowFixOff)) {
+        Write-Host "'GXR detected -> fix ON' = 던지기 보정 적용 중 / throw fix active" -ForegroundColor Cyan
+        Write-Host "'not needed -> fix OFF'  = 보정이 필요 없음 (최신 VD, Quest, Steam Link) / not needed"
+        Write-Host ''
+    }
 }
 
 function Show-Menu {
@@ -199,7 +204,13 @@ function Show-Menu {
         $t = $toggles[$k]
         $on = (Get-Setting $t.Key $t.Default) -ne '0'
         $state = if ($on) { 'ON' } else { 'OFF' }
-        Write-Host ("  {0}. [{1,-3}] {2}" -f $k, $state, $t.Name) -ForegroundColor $(if ($on) { 'Green' } else { 'DarkGray' })
+        $name = $t.Name
+        if ($t['Needs'] -and (Get-Setting $t['Needs'] '0') -eq '0') {
+            $on = $false
+            $state = '-'
+            $name += ' (2번을 켰을 때만 / needs item 2)'
+        }
+        Write-Host ("  {0}. [{1,-3}] {2}" -f $k, $state, $name) -ForegroundColor $(if ($on) { 'Green' } else { 'DarkGray' })
     }
     Write-Host ''
     Write-Host '  번호 = 켜기/끄기, 값 변경 (게임 중에도 1초 안에 반영, 설정은 유지됨)'

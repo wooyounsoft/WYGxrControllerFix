@@ -20,6 +20,8 @@ if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 if ($LASTEXITCODE -ne 0) { throw 'tests failed' }
 & (Join-Path $root 'build\Release\LayerDpadTest.exe') (Join-Path $root 'deploy\openxr\XR_APILAYER_WY_gxr_controllerfix.dll')
 if ($LASTEXITCODE -ne 0) { throw 'layer test failed' }
+& (Join-Path $root 'build\Release\DriverThrowFixTest.exe')
+if ($LASTEXITCODE -ne 0) { throw 'driver test failed' }
 
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Force (Join-Path $stage 'licenses') | Out-Null

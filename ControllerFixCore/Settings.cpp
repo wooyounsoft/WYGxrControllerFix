@@ -12,10 +12,13 @@ constexpr double MS_PER_SEC = 1000.0;
 const char* DEFAULT_INI =
     "; WYGxrControllerFix settings - 저장하면 1초 안에 반영됩니다\n"
     "enabled=1\n"
+    "; 던지기 보정 (SteamVR, VDXR 게임 공통). 최신 Virtual Desktop 에서는 필요 없어 기본 꺼짐.\n"
+    ";   예전 버전을 써서 던지기가 어긋날 때만 1. 아래 던지기 관련 항목은 1 일 때만 쓰입니다\n"
+    "throwFix=0\n"
     "replaceLinear=1\n"
     "replaceAngular=1\n"
-    "; Galaxy XR 던지기 보정. auto = 필요한 기기인지 자동 판별해서 그때만 적용 (권장)\n"
-    ";   1 = 항상 적용, 0 = 끄고 아래 추정/블렌딩 방식 사용\n"
+    "; 던지기 보정 방식. auto = 필요한 기기인지 자동 판별해서 그때만 적용 (권장)\n"
+    ";   1 = 항상 적용, 0 = 아래 추정/블렌딩 방식 사용\n"
     "vdFrameFix=auto\n"
     "; 기본 틀어짐 각도 (자동 보정 전, 또는 자동 보정을 끈 경우)\n"
     "vdFramePitchDeg=15\n"
@@ -46,8 +49,7 @@ const char* DEFAULT_INI =
     "hmdMatch=\n"
     "; 시리얼에 이 문자열이 있는 컨트롤러는 건드리지 않음 (기본: Steam Link 컨트롤러)\n"
     "ignoreSerial=VRLINK\n"
-    "; VDXR 게임 던지기 보정: 켜기/끄기 (D-pad 는 dpadEmulation 으로 따로), 대상 런타임 이름 포함 문자열\n"
-    "openxrEnabled=1\n"
+    "; VDXR 게임: 대상 런타임 이름 포함 문자열\n"
     "runtimeMatch=VirtualDesktop\n"
     "; 진단: 런타임 원래 포즈/속도를 %LOCALAPPDATA%\\WYGxrControllerFix\\captures 에 CSV로 기록\n"
     "openxrCapture=0\n"
@@ -86,7 +88,7 @@ const char* DEFAULT_INI =
     "spikeGuard=1\n"
     "spikeMaxSpeed=25\n"
     "spikeHoldMs=150\n"
-    "; SteamVR 손 위치 정확도\n"
+    "; SteamVR 손 위치 정확도 (throwFix=1 일 때만)\n"
     "poseLagFix=1\n"
     "poseLagMs=37\n"
     "; 실험용: 손 포즈를 이만큼(ms) 앞당김 (0 = 끔)\n"
@@ -166,7 +168,7 @@ void SettingsFile::parse(std::istream& in, Settings& s) {
             else if (key == "hmdMatch") s.hmdMatch = val;
             else if (key == "ignoreSerial") s.ignoreSerial = val;
             else if (key == "runtimeMatch") s.runtimeMatch = val;
-            else if (key == "openxrEnabled") s.openxrEnabled = std::stoi(val) != 0;
+            else if (key == "throwFix") s.throwFix = std::stoi(val) != 0;
             else if (key == "vdDump") s.vdDump = std::stoi(val) != 0;
             else if (key == "openxrCapture") s.openxrCapture = std::stoi(val) != 0;
             else if (key == "blend") s.blendEnabled = std::stoi(val) != 0;

@@ -113,9 +113,11 @@ void PoseFixer::pollHeadset() {
     m_loggedCalibration = 0;
 }
 
-bool PoseFixer::throwFixOff() const {
+bool PoseFixer::questPassThrough() const {
     return m_settings.vdFix.mode == controllerfix::VdFixMode::Auto && m_headset.isQuest();
 }
+
+bool PoseFixer::throwFixOff() const { return !m_settings.throwFix || questPassThrough(); }
 
 void PoseFixer::applySettings() {
     // 대상 판별 조건이 바뀔 때만 다시 판별한다. 매번 초기화하면 컨트롤러가 다시 판별될 때까지
@@ -130,8 +132,8 @@ void PoseFixer::applySettings() {
         d.releaseBoost.setConfig(m_settings.releaseBoost);
         if (reclassify) d.kind = DeviceKind::Unknown;
     }
-    DriverLog("enabled=%d linear=%d angular=%d windowMs=%.0f linearScale=%.2f angularScale=%.2f frame=%s model=%s hmd=%s",
-              m_settings.enabled, m_settings.replaceLinear, m_settings.replaceAngular,
+    DriverLog("enabled=%d throwFix=%d linear=%d angular=%d windowMs=%.0f linearScale=%.2f angularScale=%.2f frame=%s model=%s hmd=%s",
+              m_settings.enabled, m_settings.throwFix, m_settings.replaceLinear, m_settings.replaceAngular,
               m_settings.estimator.windowSec * MS_PER_SEC, m_settings.estimator.linearScale,
               m_settings.estimator.angularScale,
               m_settings.estimator.angularFrame == controllerfix::AngularFrame::Local ? "local" : "world",
@@ -260,7 +262,7 @@ void PoseFixer::process(uint32_t deviceIndex, vr::DriverPose_t& pose) {
     if (dev.kind == DeviceKind::Unknown) dev.kind = classify(deviceIndex);
     if (dev.kind != DeviceKind::Target) return;
     updateDpadGesture(dev, deviceIndex, pose);
-    if (throwFixOff()) return;  // Quest: D-pad 만 동작, 포즈는 그대로
+    if (questPassThrough()) return;  // Quest: D-pad 만 동작, 포즈는 그대로
 
     if (!pose.poseIsValid || pose.result != vr::TrackingResult_Running_OK) {
         dev.estimator.reset();
@@ -269,6 +271,14 @@ void PoseFixer::process(uint32_t deviceIndex, vr::DriverPose_t& pose) {
     }
 
     const vr::DriverPose_t original = pose;
+    if (throwFixOff()) {
+        // 위치와 속도는 그대로. 다시 켰을 때 예전 기록을 쓰지 않게 비워 둔다
+        dev.estimator.reset();
+        dev.hasLastOutput = false;
+        applyAngleOffset(pose);
+        VdShmDump::write(deviceIndex, original, pose);
+        return;
+    }
     controllerfix::PoseSample sample;
     sample.timeSec = nowSec() + pose.poseTimeOffset;
     // 추적 튐: 추정/판별/놓기 기록에 넣지 않고 마지막 보정 결과를 유지한다
@@ -469,7 +479,7 @@ int PoseFixer::deviceForContainer(vr::PropertyContainerHandle_t container) {
 void PoseFixer::onGripValue(vr::VRInputComponentHandle_t handle, double value, double timeOffset) {
     std::lock_guard lock(m_mutex);
     auto it = m_gripComponents.find(handle);
-    if (it == m_gripComponents.end() || !m_settings.enabled) return;
+    if (it == m_gripComponents.end() || !m_settings.enabled || throwFixOff()) return;
     int device = deviceForContainer(it->second.container);
     if (device < 0) return;
     DeviceState& dev = m_devices[device];

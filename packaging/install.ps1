@@ -71,4 +71,6 @@ Write-Host ''
 Write-Host "설치 완료 / Installed: $driverDir"
 Write-Host 'SteamVR을 실행하면 자동으로 적용됩니다. 이 폴더를 옮기거나 지우지 마세요.'
 Write-Host 'Start SteamVR and it is active. Do not move or delete this folder.'
+Write-Host '던지기 보정은 기본으로 꺼져 있습니다 (최신 Virtual Desktop 에서는 필요 없음). 켜려면 manager.bat 의 2번'
+Write-Host 'The throw fix is off by default (not needed with current Virtual Desktop). To turn it on: manager.bat, item 2'
 Write-Host "설정 / Settings: $env:LOCALAPPDATA\WYGxrControllerFix\settings.ini (SteamVR 첫 실행 시 생성 / created on first run)"

@@ -124,8 +124,8 @@ bool SpaceVelocityFixer::onInstanceCreated(const std::string& appName, const std
     applySettings();
     bool active = m_settings.runtimeMatch.empty() || runtimeName.find(m_settings.runtimeMatch) != std::string::npos;
     if (active) m_appName = appName;
-    LayerLog("app='%s' runtime='%s' -> %s (openxrEnabled=%d enabled=%d vdFrameFix=%s capture=%d)", appName.c_str(),
-             runtimeName.c_str(), active ? "ACTIVE" : "inactive (runtime mismatch)", m_settings.openxrEnabled,
+    LayerLog("app='%s' runtime='%s' -> %s (throwFix=%d enabled=%d vdFrameFix=%s capture=%d)", appName.c_str(),
+             runtimeName.c_str(), active ? "ACTIVE" : "inactive (runtime mismatch)", m_settings.throwFix,
              m_settings.enabled, vdFixModeName(m_settings.vdFix.mode), m_settings.openxrCapture);
     pollHeadset();
     return active;
@@ -287,7 +287,7 @@ void SpaceVelocityFixer::onActionState(XrAction action, Hand hand, double value)
     }
     BindingKind wanted = m_settings.releaseBoost.button == controllerfix::ReleaseButton::Trigger ? BindingKind::Trigger : BindingKind::Grip;
     if (kind == m_actionKinds.end() || kind->second != wanted) return;
-    if (!m_settings.enabled || !m_settings.openxrEnabled) return;
+    if (!m_settings.enabled || throwFixOff()) return;
     Hand resolved = resolveHand(action, hand);
     if (resolved == Hand::Unknown) return;
     for (auto& [pair, ps] : m_pairs) {
@@ -330,9 +330,17 @@ void SpaceVelocityFixer::pollHeadset() {
     for (auto& [pair, ps] : m_pairs) ps.calibratorDevice = -1;
 }
 
-bool SpaceVelocityFixer::throwFixOff() const {
-    if (!m_settings.openxrEnabled) return true;
+bool SpaceVelocityFixer::questPassThrough() const {
     return m_settings.vdFix.mode == controllerfix::VdFixMode::Auto && m_headset.isQuest();
+}
+
+bool SpaceVelocityFixer::throwFixOff() const { return !m_settings.throwFix || questPassThrough(); }
+
+// 손 기준 회전, 위치/속도는 그대로
+void SpaceVelocityFixer::applyAngleOffset(const controllerfix::Quat& rotation, XrPosef& pose) const {
+    if (!m_settings.angleOffset.enabled) return;
+    controllerfix::Quat q = controllerfix::multiply(rotation, controllerfix::angleOffsetRotation(m_settings.angleOffset));
+    pose.orientation = {static_cast<float>(q.x), static_cast<float>(q.y), static_cast<float>(q.z), static_cast<float>(q.w)};
 }
 
 void SpaceVelocityFixer::pollSettings() {
@@ -343,8 +351,8 @@ void SpaceVelocityFixer::pollSettings() {
     if (!m_settingsFile.reloadIfChanged(m_settings)) return;
     applySettings();
     if (!m_settings.openxrCapture) closeCapture();
-    LayerLog("settings reloaded: enabled=%d openxrEnabled=%d vdFrameFix=%s capture=%d linearScale=%.2f releaseBoost=%d",
-             m_settings.enabled, m_settings.openxrEnabled, vdFixModeName(m_settings.vdFix.mode), m_settings.openxrCapture,
+    LayerLog("settings reloaded: enabled=%d throwFix=%d vdFrameFix=%s capture=%d linearScale=%.2f releaseBoost=%d",
+             m_settings.enabled, m_settings.throwFix, vdFixModeName(m_settings.vdFix.mode), m_settings.openxrCapture,
              m_settings.estimator.linearScale, m_settings.releaseBoost.enabled);
 }
 
@@ -536,7 +544,12 @@ void SpaceVelocityFixer::process(InstanceDispatch& dispatch, XrSpace space, XrSp
     ps.lastSampleSec = std::max(ps.lastSampleSec, sample.timeSec);
     updateDpadGesture(dispatch, space, baseSpace, time, sample.position);
     pulseDpadHaptic(dispatch, space);
-    if (throwFixOff()) return;  // Quest 또는 openxrEnabled=0: D-pad 만 동작, 속도는 그대로
+    if (questPassThrough()) return;  // Quest: D-pad 만 동작
+    if (throwFixOff()) {  // 속도는 그대로
+        ps.estimator.reset();  // 다시 켰을 때 예전 기록을 쓰지 않게 비워 둔다
+        applyAngleOffset(sample.rotation, pose);
+        return;
+    }
 
     // 1. 속도 보정
     controllerfix::VelocityEstimate out;
@@ -554,11 +567,8 @@ void SpaceVelocityFixer::process(InstanceDispatch& dispatch, XrSpace space, XrSp
         if (ps.releaseBoost.override(sample.timeSec, held)) out = held;
     }
 
-    // 4. 컨트롤러 각도 조정 (손 기준 회전, 위치/속도는 그대로)
-    if (m_settings.angleOffset.enabled) {
-        controllerfix::Quat q = controllerfix::multiply(sample.rotation, controllerfix::angleOffsetRotation(m_settings.angleOffset));
-        pose.orientation = {static_cast<float>(q.x), static_cast<float>(q.y), static_cast<float>(q.z), static_cast<float>(q.w)};
-    }
+    // 3. 컨트롤러 각도 조정
+    applyAngleOffset(sample.rotation, pose);
 
     if (!velocityFlags || !velocityChanged) return;
     assign(*linear, out.linear);

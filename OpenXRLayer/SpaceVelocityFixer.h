@@ -92,7 +92,9 @@ private:
     void applySettings();
     controllerfix::ReleaseBoostConfig openxrReleaseConfig() const;  // VDXR 전용 앞당김 적용
     void pollHeadset();
-    bool throwFixOff() const;  // 던지기 보정 끔 (Quest 또는 openxrEnabled=0). D-pad 는 dpadEmulation 만 따른다
+    bool questPassThrough() const;  // Quest: D-pad 만 동작
+    bool throwFixOff() const;       // 속도는 원래 값 그대로 (Quest 또는 throwFix=0). D-pad 는 dpadEmulation 만 따른다
+    void applyAngleOffset(const controllerfix::Quat& rotation, XrPosef& pose) const;
     void logStats();
     void capture(InstanceDispatch& dispatch, XrSpace space, XrSpace baseSpace, XrTime time);
     void closeCapture();

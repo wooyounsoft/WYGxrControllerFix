@@ -43,3 +43,12 @@ add_subdirectory(OpenXRLayer)
 add_executable(LayerDpadTest tests/LayerDpadTest.cpp)
 target_include_directories(LayerDpadTest PRIVATE ${CMAKE_SOURCE_DIR}/third_party/openxr/include)
 target_compile_definitions(LayerDpadTest PRIVATE XR_NO_PROTOTYPES)
+# SteamVR 드라이버의 포즈 처리 시험 (가상 패드는 가짜로 바꿔 실제 패드를 만들지 않는다)
+add_executable(DriverThrowFixTest
+    tests/DriverThrowFixTest.cpp
+    OpenVRDriver/PoseFixer.cpp
+    OpenVRDriver/UevrDetector.cpp
+    OpenVRDriver/VdShmDump.cpp
+)
+target_include_directories(DriverThrowFixTest PRIVATE OpenVRDriver VirtualPad third_party/openvr)
+target_link_libraries(DriverThrowFixTest PRIVATE ControllerFixCore)

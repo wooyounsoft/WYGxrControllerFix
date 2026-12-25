@@ -29,6 +29,7 @@ constexpr float NEAR_FACE_M = 0.12f;   // 제스처 거리(0.22 m) 안
 constexpr float FAR_FROM_FACE_M = 0.60f;
 constexpr float STICK_UP = 0.9f;
 constexpr float RUNTIME_SPEED = 3.0f;  // 런타임이 보고하는 왼손 속도 (m/s)
+constexpr float ANGLE_OFFSET_MIN_X = 0.1f;  // angleOffsetDeg=20 이면 회전 x 성분이 약 0.17
 constexpr float SPIKE_SPEED = 40.0f;   // 튐 판정 기준(25 m/s)보다 빠름
 constexpr DWORD SETTINGS_RELOAD_MS = 1500;  // 레이어는 1초마다 설정을 다시 읽는다
 constexpr XrTime FRAME_NS = 11'111'111;
@@ -135,6 +136,7 @@ struct Result {
     bool dpadUp = false;
     float stickY = 0;
     XrVector3f velocity{};
+    XrQuaternionf rotation{};
 };
 
 class Game {
@@ -202,7 +204,7 @@ public:
             get.subactionPath = XR_NULL_PATH;
             XrActionStateBoolean dpad{XR_TYPE_ACTION_STATE_BOOLEAN};
             call<PFN_xrGetActionStateBoolean>("xrGetActionStateBoolean")(m_session, &get, &dpad);
-            result = {dpad.isActive && dpad.currentState, stick.currentState.y, velocity.linearVelocity};
+            result = {dpad.isActive && dpad.currentState, stick.currentState.y, velocity.linearVelocity, location.pose.orientation};
         }
         return result;
     }
@@ -269,10 +271,29 @@ void runCase(const wchar_t* dllPath, const std::string& name, const std::string&
     FreeLibrary(dll);
 }
 
+// 각도 조정은 던지기 보정이 꺼져 있어도 동작하고, 속도는 건드리지 않아야 한다.
+void runAngleOffset(const wchar_t* dllPath, const std::string& common) {
+    const std::string name = "angle offset with throw fix off";
+    std::ofstream(g_settings, std::ios::trunc) << common << "throwFix=0\ndpadEmulation=1\nangleOffset=1\nangleOffsetDeg=20\n";
+    HMODULE dll = LoadLibraryW(dllPath);
+    if (!dll) { check(false, name + ": layer loads"); return; }
+    g_rt = FakeRuntime{};
+    {
+        Game game(dll);
+        check(game.ready(), name + ": layer starts");
+        if (game.ready()) {
+            Result result = game.play(FAR_FROM_FACE_M);
+            check(std::fabs(result.rotation.x) > ANGLE_OFFSET_MIN_X, name + ": controller is tilted");
+            check(result.velocity.x == 0 && result.velocity.y == 0 && result.velocity.z == -RUNTIME_SPEED, name + ": runtime velocity is not changed");
+        }
+    }
+    FreeLibrary(dll);
+}
+
 // 게임 실행 중에 던지기 보정을 끈다: 속도는 바로 원래 값으로 돌아오고 D-pad 는 계속 동작해야 한다.
 void runLiveToggle(const wchar_t* dllPath, const std::string& common) {
     const std::string name = "throw fix turned off in game";
-    std::ofstream(g_settings, std::ios::trunc) << common << "vdFrameFix=1\nopenxrEnabled=1\ndpadEmulation=1\n";
+    std::ofstream(g_settings, std::ios::trunc) << common << "vdFrameFix=1\nthrowFix=1\ndpadEmulation=1\n";
     HMODULE dll = LoadLibraryW(dllPath);
     if (!dll) { check(false, name + ": layer loads"); return; }
     g_rt = FakeRuntime{};
@@ -283,7 +304,7 @@ void runLiveToggle(const wchar_t* dllPath, const std::string& common) {
             Result on = game.play(NEAR_FACE_M);
             check(on.dpadUp, name + ": before, D-pad works");
             check(std::fabs(on.velocity.y) > 0.1f, name + ": before, throw fix changes the velocity");
-            std::ofstream(g_settings, std::ios::trunc) << common << "vdFrameFix=1\nopenxrEnabled=0\ndpadEmulation=1\n";
+            std::ofstream(g_settings, std::ios::trunc) << common << "vdFrameFix=1\nthrowFix=0\ndpadEmulation=1\n";
             Sleep(SETTINGS_RELOAD_MS);
             g_rt.speed = SPIKE_SPEED;  // 튐 방지가 예전 보정 속도를 되살리면 안 된다
             Result off = game.play(NEAR_FACE_M);
@@ -305,9 +326,12 @@ int wmain(int argc, wchar_t** argv) {
     g_settings = base / DATA_DIR / "settings.ini";
 
     const std::string common = "enabled=1\nruntimeMatch=VirtualDesktop\ndpadHaptic=1\n";
-    runCase(argv[1], "throw fix off", common + "openxrEnabled=0\ndpadEmulation=1\n", true);
-    runCase(argv[1], "D-pad off", common + "openxrEnabled=0\ndpadEmulation=0\n", false);
-    runCase(argv[1], "all off", "enabled=0\nruntimeMatch=VirtualDesktop\nopenxrEnabled=1\ndpadEmulation=1\n", false);
+    runCase(argv[1], "throw fix off", common + "throwFix=0\ndpadEmulation=1\n", true);
+    // v0.8.1 이하에서 만든 설정 파일: throwFix 가 없으므로 업데이트하면 꺼진 상태가 된다
+    runCase(argv[1], "settings.ini from v0.8.1", common + "vdFrameFix=1\nopenxrEnabled=1\nreleaseBoost=1\ndpadEmulation=1\n", true);
+    runCase(argv[1], "D-pad off", common + "throwFix=0\ndpadEmulation=0\n", false);
+    runCase(argv[1], "all off", "enabled=0\nruntimeMatch=VirtualDesktop\nthrowFix=1\nvdFrameFix=1\ndpadEmulation=1\n", false);
+    runAngleOffset(argv[1], common);
     runLiveToggle(argv[1], common);
     std::printf(g_failures ? "\n%d FAILED\n" : "\nALL PASSED\n", g_failures);
     return g_failures ? 1 : 0;

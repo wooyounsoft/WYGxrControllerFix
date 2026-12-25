@@ -2,6 +2,7 @@
 #include <cmath>
 #include <iterator>
 #include <cstdio>
+#include <filesystem>
 #include <sstream>
 
 #include "QuatMath.h"
@@ -579,7 +580,25 @@ void testSettingsParse() {
     check(!s.dpad.gesture && s.dpad.gestureDistance == 0.3, "settings: dpad trigger", s.dpad.gestureDistance, 0.3);
     check(s.vdFix.angularPitchDeg == 16 && s.vdFix.pitchDeg == VdFrameFixConfig::DEFAULT_PITCH_DEG, "settings: angular pitch separate", s.vdFix.angularPitchDeg, 16);
     check(s.releaseBoost.button == ReleaseButton::Trigger && std::fabs(s.releaseBoost.directionWindowSec - 0.03) < 1e-12, "settings: release keys", s.releaseBoost.directionWindowSec, 0.03);
+    check(!s.throwFix, "settings: throw fix is off unless asked for", s.throwFix, 0);
+    std::istringstream on("throwFix=1\n");
+    Settings throwOn;
+    SettingsFile::parse(on, throwOn);
+    check(throwOn.throwFix, "settings: throwFix=1 turns it on", throwOn.throwFix, 1);
     check(s.spikeGuard.maxSpeed == SpikeGuardConfig::DEFAULT_MAX_SPEED && std::fabs(s.spikeGuard.maxHoldSec - 0.1) < 1e-12, "settings: bad value keeps default", s.spikeGuard.maxSpeed, SpikeGuardConfig::DEFAULT_MAX_SPEED);
+}
+
+// 처음 설치할 때 만드는 settings.ini 도 던지기 보정은 꺼짐, D-pad 는 켜짐이어야 한다
+void testGeneratedSettings() {
+    std::filesystem::path path = std::filesystem::temp_directory_path() / "WYGxrEstimatorTest" / "settings.ini";
+    std::filesystem::remove(path);
+    SettingsFile file(path);
+    file.ensureExists();
+    Settings s;
+    s.throwFix = true;
+    bool loaded = file.reloadIfChanged(s);
+    check(loaded && s.enabled && !s.throwFix && s.dpad.enabled, "settings: new file has throw fix off, D-pad on", s.throwFix, 0);
+    std::filesystem::remove(path);
 }
 
 void testVdFrameFit() {
@@ -683,6 +702,7 @@ int main() {
     testDpad();
     testDpadGesture();
     testSettingsParse();
+    testGeneratedSettings();
     testVdHeadset();
     testReleaseBoostUsesPeak();
     testReleaseBoostIgnoresOldPeakAndSlowMoves();
